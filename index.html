@@ -3,87 +3,278 @@
 <head>
 <meta charset="UTF-8">
 <title>CyberEuropa Challenge</title>
+
 <style>
 body {
     font-family: Arial;
-    background-color: #0b3d91;
+    background: radial-gradient(circle at top, #0b3d91, #000);
     color: white;
     text-align: center;
 }
+
 .container {
-    margin-top: 50px;
+    margin-top: 20px;
+    backdrop-filter: blur(10px);
 }
+
+h1 {
+    text-shadow: 0 0 10px cyan;
+}
+
 button {
-    padding: 10px;
+    padding: 12px;
     margin: 10px;
     border: none;
     cursor: pointer;
+    border-radius: 10px;
+    background: linear-gradient(45deg, #1e90ff, #00c3ff);
+    color: white;
+    transition: 0.3s;
 }
-.correct { background-color: green; }
-.wrong { background-color: red; }
+
+button:hover {
+    transform: scale(1.1);
+}
+
+.correct { background: green !important; }
+.wrong { background: red !important; }
+
+#feedback {
+    margin-top: 15px;
+    font-size: 18px;
+    min-height: 60px;
+}
+
+img {
+    width: 200px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px cyan;
+}
+
+/* Timer */
+#timerBar {
+    width: 80%;
+    height: 20px;
+    background: rgba(255,255,255,0.2);
+    margin: 20px auto;
+    border-radius: 10px;
+}
+
+#time {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, lime, yellow, red);
+}
+
+/* Vidas */
+#lives {
+    font-size: 30px;
+}
 </style>
 </head>
 
 <body>
 
 <div class="container">
+
 <h1>🇪🇺 CyberEuropa Challenge</h1>
+
+<div id="lives">❤️❤️❤️</div>
+
+<div id="timerBar"><div id="time"></div></div>
+
+<img id="image" src="">
 <h2 id="question"></h2>
+
 <div id="answers"></div>
+
+<div id="feedback"></div>
+
 <h3 id="score"></h3>
+
+<button id="restart" onclick="restartGame()" style="display:none;">
+Reiniciar
+</button>
+
 </div>
 
+<audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-4.mp3"></audio>
+<audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
 <script>
+
 const questions = [
+
 {
-    question: "¿Qué es el phishing?",
-    answers: ["Un virus", "Un engaño para robar datos", "Un antivirus", "Un tipo de IA"],
-    correct: 1
+question: "¿Qué es el phishing?",
+image: "https://via.placeholder.com/200",
+answers: ["Un virus", "Un engaño para robar datos", "Un antivirus", "Un tipo de IA"],
+correct: 1,
+explanation: "El phishing es un ataque donde intentan engañarte para robar tus datos personales."
 },
+
 {
-    question: "¿Qué ley protege datos en Europa?",
-    answers: ["GDPR", "FIFA", "NASA", "UEFA"],
-    correct: 0
+question: "¿Qué ley protege datos en Europa?",
+image: "https://via.placeholder.com/200",
+answers: ["GDPR", "FIFA", "NASA", "UEFA"],
+correct: 0,
+explanation: "GDPR es la ley europea que protege tus datos personales y tu privacidad online."
 },
+
 {
-    question: "¿Qué hace la inteligencia artificial?",
-    answers: ["Cocinar", "Imitar inteligencia humana", "Volar", "Nada"],
-    correct: 1
+question: "¿Qué hace la inteligencia artificial?",
+image: "https://via.placeholder.com/200",
+answers: ["Cocinar", "Imitar inteligencia humana", "Volar", "Nada"],
+correct: 1,
+explanation: "La IA simula procesos humanos como aprender, razonar o tomar decisiones."
+},
+
+{
+question: "¿Qué es una contraseña segura?",
+answers: ["123456", "Tu nombre", "Larga y con símbolos", "abcd"],
+correct: 2,
+explanation: "Una contraseña segura combina letras, números y símbolos para evitar hackeos."
+},
+
+{
+question: "¿Qué derecho digital tienes en Europa?",
+answers: ["Privacidad", "Hackear", "Robar datos", "Ninguno"],
+correct: 0,
+explanation: "La privacidad es un derecho fundamental protegido en Europa."
+},
+
+// NUEVAS DIFÍCILES 👇
+
+{
+question: "¿Qué es la encriptación?",
+answers: ["Ocultar datos con código", "Borrar archivos", "Virus", "Wifi"],
+correct: 0,
+explanation: "La encriptación convierte datos en código para que solo puedan leerlos personas autorizadas."
+},
+
+{
+question: "¿Qué significa autenticación en dos factores?",
+answers: ["Dos contraseñas iguales", "Confirmar identidad con dos métodos", "Usar dos móviles", "Nada"],
+correct: 1,
+explanation: "Es una capa extra de seguridad: contraseña + código o huella."
+},
+
+{
+question: "¿Qué es un firewall?",
+answers: ["Un virus", "Protección de red", "Una app", "Un hacker"],
+correct: 1,
+explanation: "Un firewall protege tu red bloqueando accesos no autorizados."
+},
+
+{
+question: "¿Qué es el big data?",
+answers: ["Muchos datos analizados", "Un virus", "Una contraseña", "Un juego"],
+correct: 0,
+explanation: "Big Data es el análisis de grandes cantidades de datos para obtener información."
+},
+
+{
+question: "¿Qué es la huella digital online?",
+answers: ["Tus pasos reales", "Rastros que dejas en internet", "Un virus", "Nada"],
+correct: 1,
+explanation: "Es toda la información que dejas al navegar: redes, búsquedas, etc."
 }
+
 ];
 
 let current = 0;
 let score = 0;
+let lives = 3;
+let timeLeft = 120;
+let timer;
 
 function loadQuestion() {
-    document.getElementById("question").innerText = questions[current].question;
+    const q = questions[current];
+
+    document.getElementById("question").innerText = q.question;
+    document.getElementById("image").src = q.image || "https://via.placeholder.com/200";
+    document.getElementById("feedback").innerText = "";
+
     const answersDiv = document.getElementById("answers");
     answersDiv.innerHTML = "";
 
-    questions[current].answers.forEach((answer, index) => {
+    q.answers.forEach((answer, index) => {
         const btn = document.createElement("button");
         btn.innerText = answer;
-        btn.onclick = () => checkAnswer(index);
+        btn.onclick = () => checkAnswer(index, btn);
         answersDiv.appendChild(btn);
     });
 }
 
-function checkAnswer(index) {
-    if (index === questions[current].correct) {
+function checkAnswer(index, btn) {
+    const q = questions[current];
+    const buttons = document.querySelectorAll("#answers button");
+
+    if (index === q.correct) {
         score++;
-    }
-    current++;
-    if (current < questions.length) {
-        loadQuestion();
+        btn.classList.add("correct");
+        document.getElementById("correctSound").play();
+        document.getElementById("feedback").innerText = "✅ Bien hecho. " + q.explanation;
     } else {
-        document.getElementById("question").innerText = "Juego terminado";
-        document.getElementById("answers").innerHTML = "";
-        document.getElementById("score").innerText = "Puntuación: " + score;
+        lives--;
+        btn.classList.add("wrong");
+        document.getElementById("wrongSound").play();
+        updateLives();
+        document.getElementById("feedback").innerText = "❌ Incorrecto. " + q.explanation;
     }
+
+    buttons.forEach(b => b.disabled = true);
+
+    setTimeout(() => {
+        if (lives === 0) return endGame(false);
+
+        current++;
+        if (current < questions.length) loadQuestion();
+        else endGame(true);
+
+    }, 2000);
+}
+
+function updateLives() {
+    document.getElementById("lives").innerText = "❤️".repeat(lives);
+}
+
+function endGame(win) {
+    clearInterval(timer);
+    document.getElementById("question").innerText = win ? "🏆 ¡Has ganado!" : "💀 Has perdido";
+    document.getElementById("answers").innerHTML = "";
+    document.getElementById("feedback").innerText = "";
+    document.getElementById("score").innerText = "Puntuación: " + score;
+    document.getElementById("restart").style.display = "block";
+}
+
+function restartGame() {
+    current = 0;
+    score = 0;
+    lives = 3;
+    timeLeft = 120;
+
+    document.getElementById("score").innerText = "";
+    document.getElementById("restart").style.display = "none";
+
+    updateLives();
+    loadQuestion();
+    startTimer();
+}
+
+function startTimer() {
+    timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("time").style.width = (timeLeft / 120) * 100 + "%";
+        if (timeLeft <= 0) endGame(false);
+    }, 1000);
 }
 
 loadQuestion();
+updateLives();
+startTimer();
+
 </script>
 
 </body>
-</html>
+</html> 
